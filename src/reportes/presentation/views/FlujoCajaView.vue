@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 import useReportesStore from '@/reportes/application/reportes.store';
+import type { ApexOptions } from 'apexcharts';
 
 const reportesStore = useReportesStore();
 
@@ -33,7 +34,7 @@ const serieIngresos = computed(() => [
   { name: 'Ingresos', data: reportesStore.flujoCaja?.ingresosPorDia.map((i) => i.total) ?? [] },
 ]);
 
-const opcionesGrafico = computed(() => ({
+const opcionesGrafico = computed<ApexOptions>(() => ({
   chart: { toolbar: { show: false } },
   xaxis: { categories: categorias.value },
   colors: ['#2E7D32'],

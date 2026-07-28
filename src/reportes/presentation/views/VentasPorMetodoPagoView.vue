@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 import useReportesStore from '@/reportes/application/reportes.store';
-
+import type { ApexOptions } from 'apexcharts';
 const reportesStore = useReportesStore();
 
 const desde = ref('');
@@ -13,7 +13,7 @@ const totalGeneral = computed(() => reportesStore.ventasPorMetodoPago.reduce((ac
 const etiquetas = computed(() => reportesStore.ventasPorMetodoPago.map((v) => v.nombreMetodoDePago));
 const serieMontos = computed(() => reportesStore.ventasPorMetodoPago.map((v) => v.total));
 
-const opcionesGrafico = computed(() => ({
+const opcionesGrafico = computed<ApexOptions>(() => ({
   labels: etiquetas.value,
   legend: { position: 'bottom' },
   dataLabels: {
