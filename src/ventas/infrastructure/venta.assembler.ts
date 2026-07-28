@@ -1,0 +1,78 @@
+import type { Venta, LineaVenta, PagoVenta, EstadoVenta, HabitacionPendiente, TrabajadorConDeuda } from '@/ventas/domain/model/venta.model';
+import type {
+    VentaResource,
+    LineaVentaResource,
+    PagoVentaResource,
+    HabitacionPendienteResource,
+    TrabajadorConDeudaResource,
+} from './venta-api';
+
+export class VentaAssembler {
+    static toLinea(resource: LineaVentaResource): LineaVenta {
+        return {
+            id: resource.id,
+            productoId: resource.productoId,
+            nombreProducto: resource.nombreProducto,
+            cantidad: resource.cantidad,
+            precioUnitario: resource.precioUnitario,
+            subtotal: resource.subtotal,
+        };
+    }
+
+    static toPago(resource: PagoVentaResource): PagoVenta {
+        return {
+            id: resource.id,
+            metodoDePagoId: resource.metodoDePagoId,
+            nombreMetodoDePago: resource.nombreMetodoDePago,
+            monto: resource.monto,
+            referenciaPago: resource.referenciaPago,
+        };
+    }
+
+    static toEntity(resource: VentaResource): Venta {
+        return {
+            id: resource.id,
+            numeroVenta: resource.numeroVenta,
+            turnoId: resource.turnoId,
+            numeroHabitacion: resource.numeroHabitacion,
+            trabajadorId: resource.trabajadorId,
+            estado: resource.estado as EstadoVenta,
+            observaciones: resource.observaciones ?? null,
+            vueltoEfectivo: resource.vueltoEfectivo ?? null,
+            lineas: (resource.lineas ?? []).map(VentaAssembler.toLinea),
+            pagos: (resource.pagos ?? []).map(VentaAssembler.toPago),
+            total: resource.total,
+            fechaHoraInicio: resource.fechaHoraInicio,
+            fechaHoraFinalizacion: resource.fechaHoraFinalizacion,
+        };
+    }
+
+    static toEntities(resources: VentaResource[]): Venta[] {
+        return resources.map(VentaAssembler.toEntity);
+    }
+
+    static toHabitacionPendiente(resource: HabitacionPendienteResource): HabitacionPendiente {
+        return {
+            numeroHabitacion: resource.numeroHabitacion,
+            cantidadVentasPendientes: resource.cantidadVentasPendientes,
+            totalPendiente: resource.totalPendiente,
+        };
+    }
+
+    static toHabitacionesPendientes(resources: HabitacionPendienteResource[]): HabitacionPendiente[] {
+        return resources.map(VentaAssembler.toHabitacionPendiente);
+    }
+
+    static toTrabajadorConDeuda(resource: TrabajadorConDeudaResource): TrabajadorConDeuda {
+        return {
+            trabajadorId: resource.trabajadorId,
+            nombreTrabajador: resource.nombreTrabajador,
+            cantidadVentasPendientes: resource.cantidadVentasPendientes,
+            totalPendiente: resource.totalPendiente,
+        };
+    }
+
+    static toTrabajadoresConDeuda(resources: TrabajadorConDeudaResource[]): TrabajadorConDeuda[] {
+        return resources.map(VentaAssembler.toTrabajadorConDeuda);
+    }
+}

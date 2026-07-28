@@ -1,0 +1,145 @@
+import { defineStore } from 'pinia';
+import { ref } from 'vue';
+import { VentaApi } from '@/ventas/infrastructure/venta-api';
+import { VentaAssembler } from '@/ventas/infrastructure/venta.assembler';
+import type { Venta, HabitacionPendiente, TrabajadorConDeuda } from '@/ventas/domain/model/venta.model';
+import { extraerMensajeError } from '@/shared/utils/error-handler';
+
+const ventaApi = new VentaApi();
+
+const useVentasStore = defineStore('ventas', () => {
+    const ventas = ref<Venta[]>([]);
+    const habitacionesPendientes = ref<HabitacionPendiente[]>([]);
+    const consumosHabitacion = ref<Venta[]>([]);
+    const trabajadoresConDeuda = ref<TrabajadorConDeuda[]>([]);
+    const consumosTrabajador = ref<Venta[]>([]);
+    const cargando = ref(false);
+    const error = ref('');
+
+    async function listar(filtros: { fecha?: string; numeroVenta?: string; turnoId?: number } = {}) {
+        cargando.value = true;
+        error.value = '';
+        try {
+            const response = await ventaApi.listar(filtros);
+            ventas.value = VentaAssembler.toEntities(response.data);
+        } catch (err: any) {
+            error.value = extraerMensajeError(err, 'No se pudo cargar el historial de ventas.');
+        } finally {
+            cargando.value = false;
+        }
+    }
+
+    async function obtenerDetalle(id: number): Promise<Venta> {
+        const response = await ventaApi.obtener(id);
+        return VentaAssembler.toEntity(response.data);
+    }
+
+    async function listarHabitacionesPendientes() {
+        cargando.value = true;
+        error.value = '';
+        try {
+            const response = await ventaApi.habitacionesPendientes();
+            habitacionesPendientes.value = VentaAssembler.toHabitacionesPendientes(response.data);
+        } catch (err: any) {
+            error.value = extraerMensajeError(err, 'No se pudieron cargar las habitaciones pendientes.');
+        } finally {
+            cargando.value = false;
+        }
+    }
+
+    async function cargarConsumosHabitacion(numeroHabitacion: string) {
+        error.value = '';
+        try {
+            const response = await ventaApi.consumosPorHabitacion(numeroHabitacion);
+            consumosHabitacion.value = VentaAssembler.toEntities(response.data);
+        } catch (err: any) {
+            error.value = extraerMensajeError(err, 'No se pudo cargar el detalle de la habitación.');
+            throw err;
+        }
+    }
+
+    async function marcarHabitacionPagada(
+        id: number,
+        pagos: { metodoDePagoId: number; monto: number; referenciaPago?: string }[]
+    ) {
+        error.value = '';
+        try {
+            await ventaApi.marcarPagada(id, pagos);
+            consumosHabitacion.value = consumosHabitacion.value.filter((v) => v.id !== id);
+        } catch (err: any) {
+            error.value = extraerMensajeError(err, 'No se pudo marcar la venta como pagada.');
+            throw err;
+        }
+    }
+
+    async function listarTrabajadoresConDeuda() {
+        cargando.value = true;
+        error.value = '';
+        try {
+            const response = await ventaApi.trabajadoresConDeuda();
+            trabajadoresConDeuda.value = VentaAssembler.toTrabajadoresConDeuda(response.data);
+        } catch (err: any) {
+            error.value = extraerMensajeError(err, 'No se pudieron cargar los trabajadores con deuda.');
+        } finally {
+            cargando.value = false;
+        }
+    }
+
+    async function cargarConsumosTrabajador(trabajadorId: number) {
+        error.value = '';
+        try {
+            const response = await ventaApi.consumosPorTrabajador(trabajadorId);
+            consumosTrabajador.value = VentaAssembler.toEntities(response.data);
+        } catch (err: any) {
+            error.value = extraerMensajeError(err, 'No se pudo cargar el detalle del trabajador.');
+            throw err;
+        }
+    }
+
+    async function marcarTrabajadorPagada(
+        id: number,
+        pagos: { metodoDePagoId: number; monto: number; referenciaPago?: string }[]
+    ) {
+        error.value = '';
+        try {
+            await ventaApi.marcarPagada(id, pagos);
+            consumosTrabajador.value = consumosTrabajador.value.filter((v) => v.id !== id);
+        } catch (err: any) {
+            error.value = extraerMensajeError(err, 'No se pudo marcar la venta como pagada.');
+            throw err;
+        }
+    }
+
+    async function cerrarMesTrabajadores(metodoDePagoId: number): Promise<number> {
+        error.value = '';
+        try {
+            const response = await ventaApi.cerrarMesTrabajadores(metodoDePagoId);
+            trabajadoresConDeuda.value = [];
+            return response.data.ventasCerradas;
+        } catch (err: any) {
+            error.value = extraerMensajeError(err, 'No se pudo cerrar el mes de trabajadores.');
+            throw err;
+        }
+    }
+
+    return {
+        ventas,
+        habitacionesPendientes,
+        consumosHabitacion,
+        trabajadoresConDeuda,
+        consumosTrabajador,
+        cargando,
+        error,
+        listar,
+        obtenerDetalle,
+        listarHabitacionesPendientes,
+        cargarConsumosHabitacion,
+        marcarHabitacionPagada,
+        listarTrabajadoresConDeuda,
+        cargarConsumosTrabajador,
+        marcarTrabajadorPagada,
+        cerrarMesTrabajadores,
+    };
+});
+
+export default useVentasStore;
