@@ -118,7 +118,7 @@ onMounted(() => {
             clearable
         />
       </v-col>
-      <v-col cols="6" md="3">
+      <v-col v-if="esAdministrador" cols="6" md="3">
         <v-select
             v-model="filtros.categoriaId"
             :items="categoriasStore.categorias"
@@ -136,17 +136,8 @@ onMounted(() => {
       <v-col cols="6" md="2">
         <v-checkbox v-model="verStockCritico" label="Solo stock crítico" density="comfortable" hide-details />
       </v-col>
-      <v-col v-if="esAdministrador" cols="6" md="3">
-        <v-select
-            v-model="filtros.categoriaId"
-            :items="categoriasStore.categorias"
-            item-title="nombre"
-            item-value="id"
-            label="Categoría"
-            density="comfortable"
-            hide-details
-            clearable
-        />
+      <v-col v-if="esAdministrador" cols="6" md="2" class="text-right">
+        <v-btn color="primary" @click="abrirNuevo">Nuevo producto</v-btn>
       </v-col>
     </v-row>
 
