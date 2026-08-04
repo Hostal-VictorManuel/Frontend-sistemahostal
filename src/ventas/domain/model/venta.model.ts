@@ -1,4 +1,4 @@
-export type EstadoVenta = 'EnProceso' | 'Cancelada' | 'Pagada' | 'Pendiente';
+export type EstadoVenta = 'EnProceso' | 'Cancelada' | 'Pagada' | 'Pendiente' | 'Anulada';
 
 export interface LineaVenta {
     id: number;
@@ -31,6 +31,10 @@ export interface Venta {
     total: number;
     fechaHoraInicio: string;
     fechaHoraFinalizacion: string | null;
+    motivoAnulacion: string | null;
+    usuarioAnulacionId: number | null;
+    nombreUsuarioAnulacion: string | null;
+    fechaHoraAnulacion: string | null;
 }
 
 export interface HabitacionPendiente {

@@ -2,11 +2,15 @@
 import { onMounted, ref } from 'vue';
 import useVentasStore from '@/ventas/application/ventas.store';
 import useMetodosDePagoStore from '@/pagos/application/metodos-de-pago.store';
+import useAuthStore from '@/identidad/application/auth.store';
 import type { Venta, TrabajadorConDeuda } from '@/ventas/domain/model/venta.model';
 import FormularioPagos, { type FilaPago } from './FormularioPagos.vue';
 
 const ventasStore = useVentasStore();
 const metodosDePagoStore = useMetodosDePagoStore();
+const authStore = useAuthStore();
+
+const esAdministrador = authStore.usuario?.rol === 'Administrador';
 
 const dialogDetalleAbierto = ref(false);
 const trabajadorSeleccionado = ref<TrabajadorConDeuda | null>(null);
@@ -14,6 +18,11 @@ const trabajadorSeleccionado = ref<TrabajadorConDeuda | null>(null);
 const dialogPagoAbierto = ref(false);
 const ventaAPagar = ref<Venta | null>(null);
 const filasPago = ref<FilaPago[]>([{ metodoDePagoId: null, monto: null, referenciaPago: '' }]);
+
+const dialogPagoTotalAbierto = ref(false);
+const trabajadorParaPagoTotal = ref<TrabajadorConDeuda | null>(null);
+const metodoDePagoTotalId = ref<number | null>(null);
+const resultadoPagoTotal = ref<number | null>(null);
 
 const dialogCerrarAbierto = ref(false);
 const metodoDePagoId = ref<number | null>(null);
@@ -57,6 +66,24 @@ async function confirmarPago() {
   }
 }
 
+function abrirPagoTotal(trabajador: TrabajadorConDeuda) {
+  trabajadorParaPagoTotal.value = trabajador;
+  metodoDePagoTotalId.value = null;
+  resultadoPagoTotal.value = null;
+  if (metodosDePagoStore.metodosDePago.length === 0) {
+    metodosDePagoStore.listar();
+  }
+  dialogPagoTotalAbierto.value = true;
+}
+
+async function confirmarPagoTotal() {
+  if (!trabajadorParaPagoTotal.value || !metodoDePagoTotalId.value) return;
+  resultadoPagoTotal.value = await ventasStore.marcarDeudaTrabajadorPagada(
+      trabajadorParaPagoTotal.value.trabajadorId,
+      metodoDePagoTotalId.value
+  );
+}
+
 function abrirCierre() {
   metodoDePagoId.value = null;
   resultadoCierre.value = null;
@@ -78,7 +105,7 @@ onMounted(() => {
 
 <template>
   <v-container fluid>
-    <v-row class="mb-2" justify="end">
+    <v-row v-if="esAdministrador" class="mb-2" justify="end">
       <v-col cols="auto">
         <v-btn color="primary" :disabled="!ventasStore.trabajadoresConDeuda.length" @click="abrirCierre">
           Cerrar mes (descuento de planilla)
@@ -108,8 +135,9 @@ onMounted(() => {
             </div>
           </v-card-text>
           <v-card-actions>
+            <v-btn variant="text" size="small" @click="abrirDetalle(trabajador)">Ver detalle</v-btn>
             <v-spacer />
-            <v-btn color="primary" @click="abrirDetalle(trabajador)">Ver detalle</v-btn>
+            <v-btn color="primary" size="small" @click="abrirPagoTotal(trabajador)">Pagar toda la deuda</v-btn>
           </v-card-actions>
         </v-card>
       </v-col>
@@ -157,6 +185,38 @@ onMounted(() => {
       </v-card>
     </v-dialog>
 
+    <v-dialog v-model="dialogPagoTotalAbierto" max-width="420">
+      <v-card v-if="trabajadorParaPagoTotal">
+        <v-card-title>Pagar toda la deuda — {{ trabajadorParaPagoTotal.nombreTrabajador }}</v-card-title>
+        <v-card-text v-if="resultadoPagoTotal !== null" class="text-center py-4">
+          <v-icon icon="mdi-check-circle" color="success" size="40" class="mb-2" />
+          <p>Se marcaron {{ resultadoPagoTotal }} venta(s) como pagadas.</p>
+          <v-btn color="primary" class="mt-4" @click="dialogPagoTotalAbierto = false">Cerrar</v-btn>
+        </v-card-text>
+        <v-card-text v-else>
+          <p class="text-body-2 mb-4">
+            Total pendiente: <strong>S/ {{ trabajadorParaPagoTotal.totalPendiente.toFixed(2) }}</strong>
+            ({{ trabajadorParaPagoTotal.cantidadVentasPendientes }} venta(s)). Esto marca todas sus ventas pendientes
+            como pagadas de una vez.
+          </p>
+          <v-select
+              v-model="metodoDePagoTotalId"
+              :items="metodosDePagoStore.metodosDePago.filter((m) => m.estado === 'Activo')"
+              item-title="nombre"
+              item-value="id"
+              label="Método de pago"
+              variant="outlined"
+              density="comfortable"
+          />
+          <v-card-actions class="pl-0">
+            <v-spacer />
+            <v-btn variant="text" @click="dialogPagoTotalAbierto = false">Cancelar</v-btn>
+            <v-btn color="primary" :disabled="!metodoDePagoTotalId" @click="confirmarPagoTotal">Confirmar pago</v-btn>
+          </v-card-actions>
+        </v-card-text>
+      </v-card>
+    </v-dialog>
+
     <v-dialog v-model="dialogCerrarAbierto" max-width="420">
       <v-card>
         <v-card-title>Cerrar mes de trabajadores</v-card-title>
@@ -167,9 +227,10 @@ onMounted(() => {
         </v-card-text>
         <v-card-text v-else>
           <p class="text-body-2 mb-4">
-            Esto marca <strong>todas</strong> las ventas pendientes de trabajadores como pagadas, con el método de pago
-            seleccionado (ej. "Descuento de Planilla"). No se puede deshacer — usalo solo para el cierre mensual, no para
-            cobrar a un trabajador puntual (para eso usá "Ver detalle" → "Cobrar" en la tarjeta correspondiente).
+            Esto marca <strong>todas</strong> las ventas pendientes de <strong>todos los trabajadores</strong> como
+            pagadas, con el método de pago seleccionado (ej. "Descuento de Planilla"). No se puede deshacer — usalo
+            solo para el cierre mensual masivo, no para pagos individuales (para eso usá "Pagar toda la deuda" en la
+            tarjeta de cada trabajador).
           </p>
           <v-select
               v-model="metodoDePagoId"

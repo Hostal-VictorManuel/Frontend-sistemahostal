@@ -16,7 +16,7 @@ const useVentasStore = defineStore('ventas', () => {
     const cargando = ref(false);
     const error = ref('');
 
-    async function listar(filtros: { fecha?: string; numeroVenta?: string; turnoId?: number } = {}) {
+    async function listar(filtros: { fecha?: string; numeroVenta?: string; turnoId?: number; estado?: string } = {}) {
         cargando.value = true;
         error.value = '';
         try {
@@ -32,6 +32,20 @@ const useVentasStore = defineStore('ventas', () => {
     async function obtenerDetalle(id: number): Promise<Venta> {
         const response = await ventaApi.obtener(id);
         return VentaAssembler.toEntity(response.data);
+    }
+
+    async function anular(id: number, motivo: string) {
+        error.value = '';
+        try {
+            const response = await ventaApi.anular(id, motivo);
+            const anulada = VentaAssembler.toEntity(response.data);
+            const index = ventas.value.findIndex((v) => v.id === id);
+            if (index !== -1) ventas.value[index] = anulada;
+            return anulada;
+        } catch (err: any) {
+            error.value = extraerMensajeError(err, 'No se pudo anular la venta.');
+            throw err;
+        }
     }
 
     async function listarHabitacionesPendientes() {
@@ -110,6 +124,18 @@ const useVentasStore = defineStore('ventas', () => {
         }
     }
 
+    async function marcarDeudaTrabajadorPagada(trabajadorId: number, metodoDePagoId: number): Promise<number> {
+        error.value = '';
+        try {
+            const response = await ventaApi.marcarPagadoTrabajador(trabajadorId, metodoDePagoId);
+            trabajadoresConDeuda.value = trabajadoresConDeuda.value.filter((t) => t.trabajadorId !== trabajadorId);
+            return response.data.ventasCerradas;
+        } catch (err: any) {
+            error.value = extraerMensajeError(err, 'No se pudo registrar el pago del trabajador.');
+            throw err;
+        }
+    }
+
     async function cerrarMesTrabajadores(metodoDePagoId: number): Promise<number> {
         error.value = '';
         try {
@@ -132,12 +158,14 @@ const useVentasStore = defineStore('ventas', () => {
         error,
         listar,
         obtenerDetalle,
+        anular,
         listarHabitacionesPendientes,
         cargarConsumosHabitacion,
         marcarHabitacionPagada,
         listarTrabajadoresConDeuda,
         cargarConsumosTrabajador,
         marcarTrabajadorPagada,
+        marcarDeudaTrabajadorPagada,
         cerrarMesTrabajadores,
     };
 });

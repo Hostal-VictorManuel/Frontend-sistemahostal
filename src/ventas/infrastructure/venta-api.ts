@@ -31,6 +31,10 @@ export interface VentaResource {
     total: number;
     fechaHoraInicio: string;
     fechaHoraFinalizacion: string | null;
+    motivoAnulacion: string | null;
+    usuarioAnulacionId: number | null;
+    nombreUsuarioAnulacion: string | null;
+    fechaHoraAnulacion: string | null;
 }
 
 export interface IniciarVentaRequest {
@@ -64,6 +68,7 @@ export interface FiltrosVenta {
     fecha?: string;
     numeroVenta?: string;
     turnoId?: number;
+    estado?: string;
 }
 
 export interface HabitacionPendienteResource {
@@ -116,6 +121,10 @@ export class VentaApi extends BaseApi {
         return this.http.patch<VentaResource>(`/ventas/${ventaId}/marcar-pagada`, { pagos });
     }
 
+    anular(ventaId: number, motivo: string) {
+        return this.http.patch<VentaResource>(`/ventas/${ventaId}/anular`, { motivo });
+    }
+
     listar(filtros: FiltrosVenta = {}) {
         return this.http.get<VentaResource[]>('/ventas', { params: filtros });
     }
@@ -138,6 +147,12 @@ export class VentaApi extends BaseApi {
 
     consumosPorTrabajador(trabajadorId: number) {
         return this.http.get<VentaResource[]>(`/ventas/trabajadores/${trabajadorId}/consumos`);
+    }
+
+    marcarPagadoTrabajador(trabajadorId: number, metodoDePagoId: number) {
+        return this.http.patch<CerrarMesTrabajadoresResponse>(`/ventas/trabajadores/${trabajadorId}/marcar-pagado`, {
+            metodoDePagoId,
+        });
     }
 
     cerrarMesTrabajadores(metodoDePagoId: number) {

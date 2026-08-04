@@ -3,9 +3,8 @@ import { onMounted, reactive, ref, watch } from 'vue';
 import useVentasStore from '@/ventas/application/ventas.store';
 import { debounce } from '@/shared/utils/debounce';
 import type { Venta } from '@/ventas/domain/model/venta.model';
-import useTurnosStore from '@/turnos/application/turnos.store';
 import { imprimirNotaVenta } from '@/ventas/presentation/utils/imprimir-nota-venta';
-
+import AnularVentaDialog from './AnularVentaDialog.vue';
 
 const ventasStore = useVentasStore();
 
@@ -17,7 +16,9 @@ const filtros = reactive<{ fecha: string; numeroVenta: string; turnoId: number |
 
 const dialogDetalleAbierto = ref(false);
 const detalleSeleccionado = ref<Venta | null>(null);
-const turnosStore = useTurnosStore();
+
+const dialogAnularAbierto = ref(false);
+const ventaParaAnular = ref<Venta | null>(null);
 
 const headers = [
   { title: 'N° Venta', key: 'numeroVenta' },
@@ -33,7 +34,10 @@ const coloresPorEstado: Record<string, string> = {
   Pendiente: 'orange',
   Cancelada: 'grey',
   EnProceso: 'blue',
+  Anulada: 'red',
 };
+
+const estadosConAnulacionPermitida = ['Pagada', 'Pendiente'];
 
 function buscar() {
   ventasStore.listar({
@@ -56,11 +60,19 @@ async function verDetalle(id: number) {
   dialogDetalleAbierto.value = true;
 }
 
-onMounted(() => {
-  buscar();
-  turnosStore.listarHistorial();
-});
+function abrirAnular(venta: Venta) {
+  ventaParaAnular.value = venta;
+  dialogAnularAbierto.value = true;
+}
 
+function onVentaAnulada() {
+  buscar();
+  if (detalleSeleccionado.value && ventaParaAnular.value && detalleSeleccionado.value.id === ventaParaAnular.value.id) {
+    dialogDetalleAbierto.value = false;
+  }
+}
+
+onMounted(buscar);
 </script>
 
 <template>
@@ -73,16 +85,7 @@ onMounted(() => {
         <v-text-field v-model="filtros.numeroVenta" label="N° de venta" density="comfortable" hide-details clearable />
       </v-col>
       <v-col cols="12" md="4">
-        <v-select
-            v-model="filtros.turnoId"
-            :items="turnosStore.turnos"
-            :item-title="(turno) => `Turno #${turno.id} — ${turno.nombreUsuario} (${new Date(turno.fechaHoraInicio).toLocaleDateString('es-PE')})`"
-            item-value="id"
-            label="Turno"
-            density="comfortable"
-            hide-details
-            clearable
-        />
+        <v-text-field v-model.number="filtros.turnoId" type="number" label="ID de turno" density="comfortable" hide-details clearable />
       </v-col>
     </v-row>
 
@@ -93,6 +96,11 @@ onMounted(() => {
     <v-data-table :headers="headers" :items="ventasStore.ventas" :loading="ventasStore.cargando" item-value="id">
       <template #item.fechaHoraInicio="{ item }">{{ formatearFecha(item.fechaHoraInicio) }}</template>
       <template #item.numeroHabitacion="{ item }">{{ item.numeroHabitacion ?? '—' }}</template>
+      <template #item.numeroVenta="{ item }">
+        <span :class="{ 'text-decoration-line-through text-medium-emphasis': item.estado === 'Anulada' }">
+          {{ item.numeroVenta }}
+        </span>
+      </template>
       <template #item.estado="{ item }">
         <v-chip :color="coloresPorEstado[item.estado] ?? 'default'" size="small">{{ item.estado }}</v-chip>
       </template>
@@ -102,13 +110,34 @@ onMounted(() => {
           <v-icon icon="mdi-eye" />
           <v-tooltip activator="parent" location="top">Ver detalle</v-tooltip>
         </v-btn>
+        <v-btn
+            v-if="estadosConAnulacionPermitida.includes(item.estado)"
+            icon="mdi-cancel"
+            variant="text"
+            size="small"
+            color="error"
+            @click="abrirAnular(item)"
+        >
+          <v-icon icon="mdi-cancel" />
+          <v-tooltip activator="parent" location="top">Anular venta</v-tooltip>
+        </v-btn>
       </template>
     </v-data-table>
 
     <v-dialog v-model="dialogDetalleAbierto" max-width="560">
       <v-card v-if="detalleSeleccionado">
-        <v-card-title>Venta {{ detalleSeleccionado.numeroVenta }}</v-card-title>
+        <v-card-title>
+          <span :class="{ 'text-decoration-line-through': detalleSeleccionado.estado === 'Anulada' }">
+            Venta {{ detalleSeleccionado.numeroVenta }}
+          </span>
+        </v-card-title>
         <v-card-text>
+          <v-alert v-if="detalleSeleccionado.estado === 'Anulada'" type="error" variant="tonal" density="compact" class="mb-4">
+            <p><strong>Anulada</strong> por {{ detalleSeleccionado.nombreUsuarioAnulacion }}</p>
+            <p>{{ formatearFecha(detalleSeleccionado.fechaHoraAnulacion) }}</p>
+            <p class="mt-1">Motivo: {{ detalleSeleccionado.motivoAnulacion }}</p>
+          </v-alert>
+
           <p><strong>Turno:</strong> #{{ detalleSeleccionado.turnoId }}</p>
           <p><strong>Habitación:</strong> {{ detalleSeleccionado.numeroHabitacion ?? '—' }}</p>
           <p><strong>Estado:</strong> {{ detalleSeleccionado.estado }}</p>
@@ -157,10 +186,27 @@ onMounted(() => {
           <v-btn variant="outlined" prepend-icon="mdi-printer" @click="imprimirNotaVenta(detalleSeleccionado)">
             Imprimir nota
           </v-btn>
+          <v-btn
+              v-if="estadosConAnulacionPermitida.includes(detalleSeleccionado.estado)"
+              variant="outlined"
+              color="error"
+              prepend-icon="mdi-cancel"
+              @click="abrirAnular(detalleSeleccionado)"
+          >
+            Anular
+          </v-btn>
           <v-spacer />
           <v-btn variant="text" @click="dialogDetalleAbierto = false">Cerrar</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <AnularVentaDialog
+        v-if="ventaParaAnular"
+        v-model="dialogAnularAbierto"
+        :venta-id="ventaParaAnular.id"
+        :numero-venta="ventaParaAnular.numeroVenta"
+        @anulada="onVentaAnulada"
+    />
   </v-container>
 </template>

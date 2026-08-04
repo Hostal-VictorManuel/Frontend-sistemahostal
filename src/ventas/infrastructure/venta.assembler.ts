@@ -44,6 +44,10 @@ export class VentaAssembler {
             total: resource.total,
             fechaHoraInicio: resource.fechaHoraInicio,
             fechaHoraFinalizacion: resource.fechaHoraFinalizacion,
+            motivoAnulacion: resource.motivoAnulacion ?? null,
+            usuarioAnulacionId: resource.usuarioAnulacionId ?? null,
+            nombreUsuarioAnulacion: resource.nombreUsuarioAnulacion ?? null,
+            fechaHoraAnulacion: resource.fechaHoraAnulacion ?? null,
         };
     }
 

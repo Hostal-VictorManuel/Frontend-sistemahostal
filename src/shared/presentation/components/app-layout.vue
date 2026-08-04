@@ -73,11 +73,12 @@ function onLogout() {
         <v-list-item to="/pos" title="Punto de Venta" prepend-icon="mdi-point-of-sale" />
         <v-list-item to="/ventas" title="Historial de Ventas" prepend-icon="mdi-receipt-text-outline" />
         <v-list-item to="/habitaciones-pendientes" title="Habitaciones Pendientes" prepend-icon="mdi-bed-outline" />
+        <v-list-item to="/trabajadores-con-deuda" title="Trabajadores con Deuda" prepend-icon="mdi-cash-clock" />
         <v-list-item
             v-if="authStore.usuario?.rol === 'Administrador'"
-            to="/trabajadores-con-deuda"
-            title="Trabajadores con Deuda"
-            prepend-icon="mdi-cash-clock"
+            to="/anulaciones"
+            title="Anulaciones"
+            prepend-icon="mdi-cancel"
         />
         <v-list-item
             v-if="authStore.usuario?.rol === 'Administrador'"

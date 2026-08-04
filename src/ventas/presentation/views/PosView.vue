@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { nextTick, onMounted, ref, watch } from 'vue';
 import useVentaActivaStore from '@/ventas/application/venta-activa.store';
 import useTurnosStore from '@/turnos/application/turnos.store';
 import useProductosStore from '@/catalogo/application/productos.store';
@@ -18,6 +18,7 @@ const numeroHabitacionInicio = ref('');
 const trabajadorIdInicio = ref<number | null>(null);
 
 const busqueda = ref('');
+const inputBusquedaRef = ref<HTMLInputElement | null>(null);
 const observacionesLocal = ref('');
 const dialogFinalizarAbierto = ref(false);
 const dialogCancelarAbierto = ref(false);
@@ -51,13 +52,27 @@ async function agregarProducto(productoId: number) {
   await ventaActivaStore.agregarProducto(productoId, 1);
 }
 
-function onBusquedaEnter() {
-  // el lector de código de barras manda Enter automático al terminar de escanear
+async function enfocarBusqueda() {
+  await nextTick();
+  inputBusquedaRef.value?.focus();
+}
+
+async function onBusquedaEnter() {
+  // El lector de código de barras manda Enter automático apenas termina de escanear —
+  // no esperamos el debounce (300ms) porque el Enter suele llegar antes de que dispare.
+  // Buscamos de inmediato con el texto tal cual está en el campo en este momento.
+  if (!busqueda.value) return;
+
+  await productosStore.listar({ texto: busqueda.value, estado: 'Activo' });
+
   const [unicoProducto] = productosStore.productos;
   if (productosStore.productos.length === 1 && unicoProducto) {
-    agregarProducto(unicoProducto.id);
+    await agregarProducto(unicoProducto.id);
     busqueda.value = '';
+    await enfocarBusqueda();
   }
+  // Si no hay ninguna coincidencia, o hay más de una, el resultado queda visible
+  // en la lista de abajo para que el recepcionista elija manualmente.
 }
 
 async function cambiarCantidad(lineaId: number, nuevaCantidad: number) {
@@ -164,9 +179,9 @@ onMounted(() => {
             class="mt-2"
             :loading="ventaActivaStore.cargando"
             :disabled="
-        (tipoReferencia === 'habitacion' && !numeroHabitacionInicio) ||
-        (tipoReferencia === 'trabajador' && !trabajadorIdInicio)
-      "
+            (tipoReferencia === 'habitacion' && !numeroHabitacionInicio) ||
+            (tipoReferencia === 'trabajador' && !trabajadorIdInicio)
+          "
             @click="onIniciarVenta"
         >
           Iniciar venta
@@ -180,6 +195,7 @@ onMounted(() => {
           <v-card-title>Buscar producto</v-card-title>
           <v-card-text>
             <v-text-field
+                ref="inputBusquedaRef"
                 v-model="busqueda"
                 label="Nombre o código de barras"
                 hint="Escaneá con el lector o escribí para buscar"
@@ -203,6 +219,12 @@ onMounted(() => {
                 </template>
               </v-list-item>
             </v-list>
+            <p
+                v-if="!productosStore.cargando && busqueda && productosStore.productos.length === 0"
+                class="text-medium-emphasis mt-2"
+            >
+              Sin resultados para "{{ busqueda }}".
+            </p>
           </v-card-text>
         </v-card>
       </v-col>
