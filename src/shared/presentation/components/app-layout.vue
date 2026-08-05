@@ -1,30 +1,29 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import useAuthStore from '@/identidad/application/auth.store';
-import { onMounted } from 'vue';
 import useNotificacionesStore from '@/notificaciones/application/notificaciones.store';
-
+import IncidenciaTurnoModal from '@/notificaciones/presentation/components/IncidenciaTurnoModal.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();
-const drawerAbierto = ref(true);
 const notificacionesStore = useNotificacionesStore();
-
-onMounted(() => {
-  notificacionesStore.listar('NoLeida');
-});
+const drawerAbierto = ref(true);
 
 function onLogout() {
   authStore.logout();
   router.push({ name: 'login' });
 }
+
+onMounted(() => {
+  notificacionesStore.listar('NoLeida');
+});
 </script>
 
 <template>
   <v-app>
     <v-app-bar color="primary" density="comfortable">
-      <v-app-bar-nav-icon @click="drawerAbierto = !drawerAbierto">
+      <v-app-bar-nav-icon>
         <v-icon icon="mdi-menu" />
         <v-tooltip activator="parent" location="bottom">Mostrar/ocultar menú</v-tooltip>
       </v-app-bar-nav-icon>
@@ -140,5 +139,7 @@ function onLogout() {
     <v-main>
       <router-view />
     </v-main>
+
+    <IncidenciaTurnoModal />
   </v-app>
 </template>

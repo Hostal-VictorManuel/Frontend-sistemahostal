@@ -14,6 +14,10 @@ const useNotificacionesStore = defineStore('notificaciones', () => {
 
     const cantidadNoLeidas = computed(() => notificaciones.value.filter((n) => n.estado === 'NoLeida').length);
 
+    const incidenciasPendientes = computed(() =>
+        notificaciones.value.filter((n) => n.canal === 'IncidenciaTurno' && n.estado === 'NoLeida')
+    );
+
     async function listar(estado?: 'NoLeida' | 'Leida') {
         cargando.value = true;
         error.value = '';
@@ -38,7 +42,7 @@ const useNotificacionesStore = defineStore('notificaciones', () => {
         }
     }
 
-    return { notificaciones, cargando, error, cantidadNoLeidas, listar, marcarLeida };
+    return { notificaciones, cargando, error, cantidadNoLeidas, incidenciasPendientes, listar, marcarLeida };
 });
 
 export default useNotificacionesStore;
