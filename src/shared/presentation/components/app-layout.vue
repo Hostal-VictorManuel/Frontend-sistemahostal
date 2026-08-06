@@ -23,7 +23,7 @@ onMounted(() => {
 <template>
   <v-app>
     <v-app-bar color="primary" density="comfortable">
-      <v-app-bar-nav-icon>
+      <v-app-bar-nav-icon @click="drawerAbierto = !drawerAbierto">
         <v-icon icon="mdi-menu" />
         <v-tooltip activator="parent" location="bottom">Mostrar/ocultar menú</v-tooltip>
       </v-app-bar-nav-icon>
