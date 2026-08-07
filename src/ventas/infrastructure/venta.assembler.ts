@@ -21,11 +21,11 @@ export class VentaAssembler {
 
     static toPago(resource: PagoVentaResource): PagoVenta {
         return {
-            id: resource.id,
-            metodoDePagoId: resource.metodoDePagoId,
+            id: resource.id ?? 0,
+            metodoDePagoId: resource.metodoDePagoId ?? 0,
             nombreMetodoDePago: resource.nombreMetodoDePago,
             monto: resource.monto,
-            referenciaPago: resource.referenciaPago,
+            referenciaPago: resource.referenciaPago ?? null,
         };
     }
 
@@ -48,6 +48,11 @@ export class VentaAssembler {
             usuarioAnulacionId: resource.usuarioAnulacionId ?? null,
             nombreUsuarioAnulacion: resource.nombreUsuarioAnulacion ?? null,
             fechaHoraAnulacion: resource.fechaHoraAnulacion ?? null,
+            habitacionAnterior: resource.habitacionAnterior ?? null,
+            motivoTransferencia: resource.motivoTransferencia ?? null,
+            usuarioTransferenciaId: resource.usuarioTransferenciaId ?? null,
+            nombreUsuarioTransferencia: resource.nombreUsuarioTransferencia ?? null,
+            fechaHoraTransferencia: resource.fechaHoraTransferencia ?? null,
         };
     }
 

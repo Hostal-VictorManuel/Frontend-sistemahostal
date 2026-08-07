@@ -35,6 +35,11 @@ export interface Venta {
     usuarioAnulacionId: number | null;
     nombreUsuarioAnulacion: string | null;
     fechaHoraAnulacion: string | null;
+    habitacionAnterior: string | null;
+    motivoTransferencia: string | null;
+    usuarioTransferenciaId: number | null;
+    nombreUsuarioTransferencia: string | null;
+    fechaHoraTransferencia: string | null;
 }
 
 export interface HabitacionPendiente {

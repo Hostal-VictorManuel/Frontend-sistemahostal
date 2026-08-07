@@ -24,6 +24,7 @@ const headers = [
   { title: 'N° Venta', key: 'numeroVenta' },
   { title: 'Inicio', key: 'fechaHoraInicio' },
   { title: 'Habitación', key: 'numeroHabitacion' },
+  { title: 'Pagos', key: 'pagos', sortable: false },
   { title: 'Estado', key: 'estado' },
   { title: 'Total', key: 'total' },
   { title: 'Detalle', key: 'acciones', sortable: false },
@@ -38,6 +39,11 @@ const coloresPorEstado: Record<string, string> = {
 };
 
 const estadosConAnulacionPermitida = ['Pagada', 'Pendiente'];
+
+function resumenPagos(venta: Venta): string {
+  if (!venta.pagos.length) return '—';
+  return venta.pagos.map((p) => p.nombreMetodoDePago).join(', ');
+}
 
 function buscar() {
   ventasStore.listar({
@@ -96,6 +102,7 @@ onMounted(buscar);
     <v-data-table :headers="headers" :items="ventasStore.ventas" :loading="ventasStore.cargando" item-value="id">
       <template #item.fechaHoraInicio="{ item }">{{ formatearFecha(item.fechaHoraInicio) }}</template>
       <template #item.numeroHabitacion="{ item }">{{ item.numeroHabitacion ?? '—' }}</template>
+      <template #item.pagos="{ item }">{{ resumenPagos(item) }}</template>
       <template #item.numeroVenta="{ item }">
         <span :class="{ 'text-decoration-line-through text-medium-emphasis': item.estado === 'Anulada' }">
           {{ item.numeroVenta }}
@@ -136,6 +143,15 @@ onMounted(buscar);
             <p><strong>Anulada</strong> por {{ detalleSeleccionado.nombreUsuarioAnulacion }}</p>
             <p>{{ formatearFecha(detalleSeleccionado.fechaHoraAnulacion) }}</p>
             <p class="mt-1">Motivo: {{ detalleSeleccionado.motivoAnulacion }}</p>
+          </v-alert>
+
+          <v-alert v-if="detalleSeleccionado.habitacionAnterior" type="info" variant="tonal" density="compact" class="mb-4">
+            <p>
+              Transferida desde habitación <strong>{{ detalleSeleccionado.habitacionAnterior }}</strong> por
+              {{ detalleSeleccionado.nombreUsuarioTransferencia }}
+            </p>
+            <p>{{ formatearFecha(detalleSeleccionado.fechaHoraTransferencia) }}</p>
+            <p class="mt-1">Motivo: {{ detalleSeleccionado.motivoTransferencia }}</p>
           </v-alert>
 
           <p><strong>Turno:</strong> #{{ detalleSeleccionado.turnoId }}</p>

@@ -86,6 +86,26 @@ const useVentasStore = defineStore('ventas', () => {
         }
     }
 
+    async function transferirTodaLaHabitacion(
+        numeroHabitacionActual: string,
+        numeroHabitacionNueva: string,
+        motivo: string
+    ): Promise<number> {
+        error.value = '';
+        try {
+            const response = await ventaApi.consumosPorHabitacion(numeroHabitacionActual);
+            const ventasAMover = response.data;
+            for (const ventaResource of ventasAMover) {
+                await ventaApi.transferirHabitacion(ventaResource.id, numeroHabitacionNueva, motivo);
+            }
+            await listarHabitacionesPendientes();
+            return ventasAMover.length;
+        } catch (err: any) {
+            error.value = extraerMensajeError(err, 'No se pudo transferir la habitación.');
+            throw err;
+        }
+    }
+
     async function listarTrabajadoresConDeuda() {
         cargando.value = true;
         error.value = '';
@@ -162,6 +182,7 @@ const useVentasStore = defineStore('ventas', () => {
         listarHabitacionesPendientes,
         cargarConsumosHabitacion,
         marcarHabitacionPagada,
+        transferirTodaLaHabitacion,
         listarTrabajadoresConDeuda,
         cargarConsumosTrabajador,
         marcarTrabajadorPagada,

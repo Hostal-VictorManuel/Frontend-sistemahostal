@@ -4,6 +4,7 @@ import useVentasStore from '@/ventas/application/ventas.store';
 import useMetodosDePagoStore from '@/pagos/application/metodos-de-pago.store';
 import type { Venta, HabitacionPendiente } from '@/ventas/domain/model/venta.model';
 import FormularioPagos, { type FilaPago } from './FormularioPagos.vue';
+import TransferirHabitacionCompletaDialog from './TransferirHabitacionCompletaDialog.vue';
 
 const ventasStore = useVentasStore();
 const metodosDePagoStore = useMetodosDePagoStore();
@@ -14,6 +15,9 @@ const habitacionSeleccionada = ref<HabitacionPendiente | null>(null);
 const dialogPagoAbierto = ref(false);
 const ventaAPagar = ref<Venta | null>(null);
 const filasPago = ref<FilaPago[]>([{ metodoDePagoId: null, monto: null, referenciaPago: '' }]);
+
+const dialogTransferirAbierto = ref(false);
+const habitacionParaTransferir = ref<HabitacionPendiente | null>(null);
 
 function formatearFecha(fechaIso: string) {
   return new Date(fechaIso).toLocaleString('es-PE');
@@ -53,6 +57,15 @@ async function confirmarPago() {
   }
 }
 
+function abrirTransferir(habitacion: HabitacionPendiente) {
+  habitacionParaTransferir.value = habitacion;
+  dialogTransferirAbierto.value = true;
+}
+
+function onHabitacionTransferida() {
+  dialogDetalleAbierto.value = false;
+}
+
 onMounted(() => {
   ventasStore.listarHabitacionesPendientes();
 });
@@ -64,7 +77,7 @@ onMounted(() => {
       {{ ventasStore.error }}
     </v-alert>
 
-    <v-row v-if="!ventasStore.cargando && ventasStore.habitacionesPendientes.length === 0">
+    <v-row v-if="!ventasStore.cargando && !ventasStore.habitacionesPendientes.length">
       <v-col cols="12" class="text-center text-medium-emphasis py-8">
         No hay habitaciones con consumos pendientes de pago.
       </v-col>
@@ -85,6 +98,9 @@ onMounted(() => {
             </div>
           </v-card-text>
           <v-card-actions>
+            <v-btn variant="text" size="small" prepend-icon="mdi-bed-clock" @click="abrirTransferir(habitacion)">
+              Transferir habitación
+            </v-btn>
             <v-spacer />
             <v-btn color="primary" @click="abrirDetalle(habitacion)">Ver detalle</v-btn>
           </v-card-actions>
@@ -92,25 +108,38 @@ onMounted(() => {
       </v-col>
     </v-row>
 
-    <v-dialog v-model="dialogDetalleAbierto" max-width="560">
+    <v-dialog v-model="dialogDetalleAbierto" max-width="600">
       <v-card v-if="habitacionSeleccionada">
         <v-card-title>Consumos pendientes — Habitación {{ habitacionSeleccionada.numeroHabitacion }}</v-card-title>
         <v-card-text>
-          <v-list v-if="ventasStore.consumosHabitacion.length" lines="three">
-            <v-list-item
-                v-for="venta in ventasStore.consumosHabitacion"
-                :key="venta.id"
-                :title="`Venta ${venta.numeroVenta}`"
-                :subtitle="formatearFecha(venta.fechaHoraInicio)"
-            >
-              <template #append>
-                <div class="text-right">
-                  <div class="mb-1">S/ {{ venta.total.toFixed(2) }}</div>
+          <v-expansion-panels v-if="ventasStore.consumosHabitacion.length" variant="accordion">
+            <v-expansion-panel v-for="venta in ventasStore.consumosHabitacion" :key="venta.id">
+              <v-expansion-panel-title>
+                <div class="d-flex justify-space-between align-center" style="width: 100%">
+                  <div>
+                    <div>Venta {{ venta.numeroVenta }}</div>
+                    <div class="text-caption text-medium-emphasis">{{ formatearFecha(venta.fechaHoraInicio) }}</div>
+                  </div>
+                  <div class="text-right mr-4">S/ {{ venta.total.toFixed(2) }}</div>
+                </div>
+              </v-expansion-panel-title>
+              <v-expansion-panel-text>
+                <v-list density="compact">
+                  <v-list-item
+                      v-for="linea in venta.lineas"
+                      :key="linea.id"
+                      :title="`${linea.cantidad} × ${linea.nombreProducto}`"
+                      :subtitle="`S/ ${linea.precioUnitario.toFixed(2)} c/u`"
+                  >
+                    <template #append>S/ {{ linea.subtotal.toFixed(2) }}</template>
+                  </v-list-item>
+                </v-list>
+                <div class="d-flex justify-end mt-2">
                   <v-btn size="small" color="primary" @click="abrirPago(venta)">Cobrar</v-btn>
                 </div>
-              </template>
-            </v-list-item>
-          </v-list>
+              </v-expansion-panel-text>
+            </v-expansion-panel>
+          </v-expansion-panels>
           <p v-else class="text-medium-emphasis text-center py-4">Ya no quedan consumos pendientes en esta habitación.</p>
         </v-card-text>
         <v-card-actions>
@@ -133,5 +162,12 @@ onMounted(() => {
         </v-card-text>
       </v-card>
     </v-dialog>
+
+    <TransferirHabitacionCompletaDialog
+        v-if="habitacionParaTransferir"
+        v-model="dialogTransferirAbierto"
+        :habitacion="habitacionParaTransferir"
+        @transferida="onHabitacionTransferida"
+    />
   </v-container>
 </template>

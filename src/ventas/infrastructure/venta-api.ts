@@ -10,11 +10,11 @@ export interface LineaVentaResource {
 }
 
 export interface PagoVentaResource {
-    id: number;
-    metodoDePagoId: number;
+    id?: number;
+    metodoDePagoId?: number;
     nombreMetodoDePago: string;
     monto: number;
-    referenciaPago: string | null;
+    referenciaPago?: string | null;
 }
 
 export interface VentaResource {
@@ -35,6 +35,11 @@ export interface VentaResource {
     usuarioAnulacionId: number | null;
     nombreUsuarioAnulacion: string | null;
     fechaHoraAnulacion: string | null;
+    habitacionAnterior?: string | null;
+    motivoTransferencia?: string | null;
+    usuarioTransferenciaId?: number | null;
+    nombreUsuarioTransferencia?: string | null;
+    fechaHoraTransferencia?: string | null;
 }
 
 export interface IniciarVentaRequest {
@@ -123,6 +128,13 @@ export class VentaApi extends BaseApi {
 
     anular(ventaId: number, motivo: string) {
         return this.http.patch<VentaResource>(`/ventas/${ventaId}/anular`, { motivo });
+    }
+
+    transferirHabitacion(ventaId: number, numeroHabitacionNueva: string, motivo: string) {
+        return this.http.patch<VentaResource>(`/ventas/${ventaId}/transferir-habitacion`, {
+            numeroHabitacionNueva,
+            motivo,
+        });
     }
 
     listar(filtros: FiltrosVenta = {}) {

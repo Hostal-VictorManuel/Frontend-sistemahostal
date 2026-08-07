@@ -143,25 +143,40 @@ onMounted(() => {
       </v-col>
     </v-row>
 
-    <v-dialog v-model="dialogDetalleAbierto" max-width="560">
+    <v-dialog v-model="dialogDetalleAbierto" max-width="600">
       <v-card v-if="trabajadorSeleccionado">
         <v-card-title>Consumos pendientes — {{ trabajadorSeleccionado.nombreTrabajador }}</v-card-title>
         <v-card-text>
-          <v-list v-if="ventasStore.consumosTrabajador.length" lines="three">
-            <v-list-item
-                v-for="venta in ventasStore.consumosTrabajador"
-                :key="venta.id"
-                :title="`Venta ${venta.numeroVenta}`"
-                :subtitle="formatearFecha(venta.fechaHoraInicio)"
-            >
-              <template #append>
-                <div class="text-right">
-                  <div class="mb-1">S/ {{ venta.total.toFixed(2) }}</div>
-                  <v-btn size="small" color="primary" @click="abrirPago(venta)">Cobrar</v-btn>
+          <v-expansion-panels v-if="ventasStore.consumosTrabajador.length" variant="accordion">
+            <v-expansion-panel v-for="venta in ventasStore.consumosTrabajador" :key="venta.id">
+              <v-expansion-panel-title>
+                <div class="d-flex justify-space-between align-center" style="width: 100%">
+                  <div>
+                    <div>Venta {{ venta.numeroVenta }}</div>
+                    <div class="text-caption text-medium-emphasis">{{ formatearFecha(venta.fechaHoraInicio) }}</div>
+                  </div>
+                  <div class="text-right mr-4">
+                    <div>S/ {{ venta.total.toFixed(2) }}</div>
+                  </div>
                 </div>
-              </template>
-            </v-list-item>
-          </v-list>
+              </v-expansion-panel-title>
+              <v-expansion-panel-text>
+                <v-list density="compact">
+                  <v-list-item
+                      v-for="linea in venta.lineas"
+                      :key="linea.id"
+                      :title="`${linea.cantidad} × ${linea.nombreProducto}`"
+                      :subtitle="`S/ ${linea.precioUnitario.toFixed(2)} c/u`"
+                  >
+                    <template #append>S/ {{ linea.subtotal.toFixed(2) }}</template>
+                  </v-list-item>
+                </v-list>
+                <div class="text-right mt-2">
+                  <v-btn size="small" color="primary" @click="abrirPago(venta)">Cobrar esta venta</v-btn>
+                </div>
+              </v-expansion-panel-text>
+            </v-expansion-panel>
+          </v-expansion-panels>
           <p v-else class="text-medium-emphasis text-center py-4">Ya no quedan consumos pendientes de este trabajador.</p>
         </v-card-text>
         <v-card-actions>
