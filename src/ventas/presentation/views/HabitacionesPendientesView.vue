@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import useVentasStore from '@/ventas/application/ventas.store';
 import useMetodosDePagoStore from '@/pagos/application/metodos-de-pago.store';
 import type { Venta, HabitacionPendiente } from '@/ventas/domain/model/venta.model';
 import FormularioPagos, { type FilaPago } from './FormularioPagos.vue';
 import TransferirHabitacionCompletaDialog from './TransferirHabitacionCompletaDialog.vue';
+import PagarHabitacionCompletaDialog from './PagarHabitacionCompletaDialog.vue';
 
 const ventasStore = useVentasStore();
 const metodosDePagoStore = useMetodosDePagoStore();
+
+const habitacionesOrdenadas = computed(() =>
+    [...ventasStore.habitacionesPendientes].sort((a, b) =>
+        a.numeroHabitacion.localeCompare(b.numeroHabitacion, undefined, { numeric: true, sensitivity: 'base' })
+    )
+);
 
 const dialogDetalleAbierto = ref(false);
 const habitacionSeleccionada = ref<HabitacionPendiente | null>(null);
@@ -18,6 +25,9 @@ const filasPago = ref<FilaPago[]>([{ metodoDePagoId: null, monto: null, referenc
 
 const dialogTransferirAbierto = ref(false);
 const habitacionParaTransferir = ref<HabitacionPendiente | null>(null);
+
+const dialogPagarTodoAbierto = ref(false);
+const habitacionParaPagarTodo = ref<HabitacionPendiente | null>(null);
 
 function formatearFecha(fechaIso: string) {
   return new Date(fechaIso).toLocaleString('es-PE');
@@ -66,6 +76,15 @@ function onHabitacionTransferida() {
   dialogDetalleAbierto.value = false;
 }
 
+function abrirPagarTodo(habitacion: HabitacionPendiente) {
+  habitacionParaPagarTodo.value = habitacion;
+  dialogPagarTodoAbierto.value = true;
+}
+
+function onHabitacionPagadaCompleta() {
+  dialogDetalleAbierto.value = false;
+}
+
 onMounted(() => {
   ventasStore.listarHabitacionesPendientes();
 });
@@ -77,14 +96,14 @@ onMounted(() => {
       {{ ventasStore.error }}
     </v-alert>
 
-    <v-row v-if="!ventasStore.cargando && !ventasStore.habitacionesPendientes.length">
+    <v-row v-if="!ventasStore.cargando && !habitacionesOrdenadas.length">
       <v-col cols="12" class="text-center text-medium-emphasis py-8">
         No hay habitaciones con consumos pendientes de pago.
       </v-col>
     </v-row>
 
     <v-row>
-      <v-col v-for="habitacion in ventasStore.habitacionesPendientes" :key="habitacion.numeroHabitacion" cols="12" md="6" lg="4">
+      <v-col v-for="habitacion in habitacionesOrdenadas" :key="habitacion.numeroHabitacion" cols="12" md="6" lg="4">
         <v-card>
           <v-card-title class="d-flex justify-space-between align-center">
             Habitación {{ habitacion.numeroHabitacion }}
@@ -97,12 +116,13 @@ onMounted(() => {
               <span>S/ {{ habitacion.totalPendiente.toFixed(2) }}</span>
             </div>
           </v-card-text>
-          <v-card-actions>
+          <v-card-actions class="flex-wrap" style="gap: 4px">
             <v-btn variant="text" size="small" prepend-icon="mdi-bed-clock" @click="abrirTransferir(habitacion)">
-              Transferir habitación
+              Transferir
             </v-btn>
             <v-spacer />
-            <v-btn color="primary" @click="abrirDetalle(habitacion)">Ver detalle</v-btn>
+            <v-btn variant="outlined" size="small" @click="abrirDetalle(habitacion)">Ver detalle</v-btn>
+            <v-btn color="primary" size="small" @click="abrirPagarTodo(habitacion)">Pagar todo</v-btn>
           </v-card-actions>
         </v-card>
       </v-col>
@@ -168,6 +188,13 @@ onMounted(() => {
         v-model="dialogTransferirAbierto"
         :habitacion="habitacionParaTransferir"
         @transferida="onHabitacionTransferida"
+    />
+
+    <PagarHabitacionCompletaDialog
+        v-if="habitacionParaPagarTodo"
+        v-model="dialogPagarTodoAbierto"
+        :habitacion="habitacionParaPagarTodo"
+        @pagada="onHabitacionPagadaCompleta"
     />
   </v-container>
 </template>

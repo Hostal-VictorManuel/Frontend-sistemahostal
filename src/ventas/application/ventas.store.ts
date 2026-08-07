@@ -86,6 +86,44 @@ const useVentasStore = defineStore('ventas', () => {
         }
     }
 
+    async function pagarTodaLaHabitacion(
+        numeroHabitacion: string,
+        pagos: { metodoDePagoId: number; monto: number; referenciaPago?: string }[]
+    ): Promise<{ cantidad: number; total: number }> {
+        error.value = '';
+        try {
+            const response = await ventaApi.consumosPorHabitacion(numeroHabitacion);
+            const ventasAPagar = response.data;
+            const colaPagos = pagos.map((p) => ({ ...p }));
+            let total = 0;
+
+            for (const ventaResource of ventasAPagar) {
+                let restante = ventaResource.total;
+                const pagosVenta: { metodoDePagoId: number; monto: number; referenciaPago?: string }[] = [];
+
+                while (restante > 0.001 && colaPagos.length) {
+                    const pago = colaPagos[0];
+                    if (!pago) break;
+
+                    const monto = Math.min(pago.monto, restante);
+                    pagosVenta.push({ metodoDePagoId: pago.metodoDePagoId, monto, referenciaPago: pago.referenciaPago });
+                    pago.monto -= monto;
+                    restante -= monto;
+                    if (pago.monto <= 0.001) colaPagos.shift();
+                }
+
+                await ventaApi.marcarPagada(ventaResource.id, pagosVenta);
+                total += ventaResource.total;
+            }
+
+            await listarHabitacionesPendientes();
+            return { cantidad: ventasAPagar.length, total };
+        } catch (err: any) {
+            error.value = extraerMensajeError(err, 'No se pudo pagar la deuda completa de la habitación.');
+            throw err;
+        }
+    }
+
     async function transferirTodaLaHabitacion(
         numeroHabitacionActual: string,
         numeroHabitacionNueva: string,
@@ -182,6 +220,7 @@ const useVentasStore = defineStore('ventas', () => {
         listarHabitacionesPendientes,
         cargarConsumosHabitacion,
         marcarHabitacionPagada,
+        pagarTodaLaHabitacion,
         transferirTodaLaHabitacion,
         listarTrabajadoresConDeuda,
         cargarConsumosTrabajador,
