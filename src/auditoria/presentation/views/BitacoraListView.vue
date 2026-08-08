@@ -15,8 +15,17 @@ const filtros = reactive<{ usuarioId: number | null; fecha: string; tipoOperacio
 
 const modulos = ['Identidad', 'Catalogo', 'Inventario', 'Ventas'];
 
-const tiposOperacion = ['Login', 'Logout', 'Creacion', 'Modificacion', 'IngresoInventario', 'AjusteInventario', 'VentaRegistrada'];
-
+const tiposOperacion = [
+  'Login',
+  'Logout',
+  'Creacion',
+  'Modificacion',
+  'IngresoInventario',
+  'AjusteInventario',
+  'VentaRegistrada',
+  'VentaAnulada',
+  'VentaTransferida',
+];
 const headers = [
   { title: 'Fecha', key: 'fechaHora' },
   { title: 'Usuario', key: 'nombreUsuario' },
