@@ -46,6 +46,11 @@ watch(
 function irAConfirmar() {
   errorNumero.value = numeroHabitacionNueva.value.trim() ? '' : 'El número de habitación es obligatorio.';
   errorMotivo.value = motivo.value.trim() ? '' : 'El motivo es obligatorio.';
+
+  if (!errorNumero.value && props.habitacion && numeroHabitacionNueva.value.trim() === props.habitacion.numeroHabitacion) {
+    errorNumero.value = 'La habitación destino no puede ser la misma que la actual.';
+  }
+
   if (errorNumero.value || errorMotivo.value) return;
   paso.value = 'confirmar';
 }

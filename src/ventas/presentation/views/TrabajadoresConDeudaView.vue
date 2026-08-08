@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import useVentasStore from '@/ventas/application/ventas.store';
 import useMetodosDePagoStore from '@/pagos/application/metodos-de-pago.store';
 import useAuthStore from '@/identidad/application/auth.store';
@@ -11,6 +11,12 @@ const metodosDePagoStore = useMetodosDePagoStore();
 const authStore = useAuthStore();
 
 const esAdministrador = authStore.usuario?.rol === 'Administrador';
+
+const trabajadoresOrdenados = computed(() =>
+    [...ventasStore.trabajadoresConDeuda].sort((a, b) =>
+        a.nombreTrabajador.localeCompare(b.nombreTrabajador, 'es', { sensitivity: 'base' })
+    )
+);
 
 const dialogDetalleAbierto = ref(false);
 const trabajadorSeleccionado = ref<TrabajadorConDeuda | null>(null);
@@ -107,7 +113,7 @@ onMounted(() => {
   <v-container fluid>
     <v-row v-if="esAdministrador" class="mb-2" justify="end">
       <v-col cols="auto">
-        <v-btn color="primary" :disabled="!ventasStore.trabajadoresConDeuda.length" @click="abrirCierre">
+        <v-btn color="primary" :disabled="!trabajadoresOrdenados.length" @click="abrirCierre">
           Cerrar mes (descuento de planilla)
         </v-btn>
       </v-col>
@@ -117,14 +123,14 @@ onMounted(() => {
       {{ ventasStore.error }}
     </v-alert>
 
-    <v-row v-if="!ventasStore.cargando && !ventasStore.trabajadoresConDeuda.length">
+    <v-row v-if="!ventasStore.cargando && !trabajadoresOrdenados.length">
       <v-col cols="12" class="text-center text-medium-emphasis py-8">
         No hay trabajadores con consumos pendientes.
       </v-col>
     </v-row>
 
     <v-row>
-      <v-col v-for="trabajador in ventasStore.trabajadoresConDeuda" :key="trabajador.trabajadorId" cols="12" md="6" lg="4">
+      <v-col v-for="trabajador in trabajadoresOrdenados" :key="trabajador.trabajadorId" cols="12" md="6" lg="4">
         <v-card>
           <v-card-title>{{ trabajador.nombreTrabajador }}</v-card-title>
           <v-card-subtitle>{{ trabajador.cantidadVentasPendientes }} venta(s) sin descontar</v-card-subtitle>
@@ -155,9 +161,7 @@ onMounted(() => {
                     <div>Venta {{ venta.numeroVenta }}</div>
                     <div class="text-caption text-medium-emphasis">{{ formatearFecha(venta.fechaHoraInicio) }}</div>
                   </div>
-                  <div class="text-right mr-4">
-                    <div>S/ {{ venta.total.toFixed(2) }}</div>
-                  </div>
+                  <div class="text-right mr-4">S/ {{ venta.total.toFixed(2) }}</div>
                 </div>
               </v-expansion-panel-title>
               <v-expansion-panel-text>
