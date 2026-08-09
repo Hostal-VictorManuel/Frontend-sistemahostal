@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import useVentasStore from '@/ventas/application/ventas.store';
+import useMetodosDePagoStore from '@/pagos/application/metodos-de-pago.store';
 import type { HabitacionPendiente } from '@/ventas/domain/model/venta.model';
 import FormularioPagos, { type FilaPago } from './FormularioPagos.vue';
 
@@ -15,6 +16,7 @@ const emit = defineEmits<{
 }>();
 
 const ventasStore = useVentasStore();
+const metodosDePagoStore = useMetodosDePagoStore();
 const filasPago = ref<FilaPago[]>([{ metodoDePagoId: null, monto: null, referenciaPago: '' }]);
 const paso = ref<'elegir' | 'confirmar' | 'resultado'>('elegir');
 const errorLocal = ref('');
@@ -31,6 +33,9 @@ watch(
         paso.value = 'elegir';
         errorLocal.value = '';
         resultado.value = null;
+        if (metodosDePagoStore.metodosDePago.length === 0) {
+          metodosDePagoStore.listar();
+        }
       }
     }
 );
