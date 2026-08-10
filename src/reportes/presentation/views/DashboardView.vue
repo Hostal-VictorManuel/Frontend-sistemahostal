@@ -3,11 +3,13 @@ import { computed, onMounted } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 import useAuthStore from '@/identidad/application/auth.store';
 import useDashboardStore from '@/reportes/application/dashboard.store';
+import useReportesStore from '@/reportes/application/reportes.store';
 import useVentasStore from '@/ventas/application/ventas.store';
 import useCombosStore from '@/combos/application/combos.store';
 
 const authStore = useAuthStore();
 const dashboardStore = useDashboardStore();
+const reportesStore = useReportesStore();
 const ventasStore = useVentasStore();
 const combosStore = useCombosStore();
 
@@ -42,6 +44,7 @@ function formatearFechaFin(fechaIso: string | null) {
 onMounted(() => {
   if (esAdministrador.value) {
     dashboardStore.cargarAdministrador();
+    reportesStore.cargarProductosRanking('menorRotacion', undefined, undefined, 5);
   } else {
     dashboardStore.cargarRecepcionista();
   }
@@ -214,6 +217,26 @@ onMounted(() => {
               />
               <v-list-item v-if="!dashboardStore.dashboardAdministrador.productosStockCritico.length">
                 <p class="text-medium-emphasis">Sin productos en stock crítico.</p>
+              </v-list-item>
+            </v-list>
+          </v-card>
+        </v-col>
+      </v-row>
+
+      <v-row class="mt-2">
+        <v-col cols="12" md="6">
+          <v-card>
+            <v-card-title>Productos con menor rotación</v-card-title>
+            <v-card-subtitle>Candidatos para el combo de la semana</v-card-subtitle>
+            <v-list density="compact">
+              <v-list-item
+                  v-for="producto in reportesStore.productosRanking"
+                  :key="producto.productoId"
+                  :title="producto.nombreProducto"
+                  :subtitle="`${producto.cantidadVendida} vendidas · S/ ${producto.totalVendido.toFixed(2)}`"
+              />
+              <v-list-item v-if="!reportesStore.productosRanking.length">
+                <p class="text-medium-emphasis">Sin datos suficientes todavía.</p>
               </v-list-item>
             </v-list>
           </v-card>
