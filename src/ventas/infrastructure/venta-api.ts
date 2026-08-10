@@ -17,6 +17,12 @@ export interface PagoVentaResource {
     referenciaPago?: string | null;
 }
 
+export interface DescuentoComboResource {
+    comboId: number;
+    nombreCombo: string;
+    monto: number;
+}
+
 export interface VentaResource {
     id: number;
     numeroVenta: string;
@@ -28,6 +34,7 @@ export interface VentaResource {
     vueltoEfectivo: number | null;
     lineas: LineaVentaResource[];
     pagos: PagoVentaResource[];
+    descuentosCombo?: DescuentoComboResource[];
     total: number;
     fechaHoraInicio: string;
     fechaHoraFinalizacion: string | null;
@@ -135,6 +142,14 @@ export class VentaApi extends BaseApi {
             numeroHabitacionNueva,
             motivo,
         });
+    }
+
+    aplicarCombo(ventaId: number, comboId: number) {
+        return this.http.patch<VentaResource>(`/ventas/${ventaId}/aplicar-combo`, { comboId });
+    }
+
+    quitarCombo(ventaId: number, comboId: number) {
+        return this.http.patch<VentaResource>(`/ventas/${ventaId}/quitar-combo`, { comboId });
     }
 
     listar(filtros: FiltrosVenta = {}) {

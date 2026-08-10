@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import useVentasStore from '@/ventas/application/ventas.store';
 import { debounce } from '@/shared/utils/debounce';
 import type { Venta } from '@/ventas/domain/model/venta.model';
@@ -39,6 +39,11 @@ const coloresPorEstado: Record<string, string> = {
 };
 
 const estadosConAnulacionPermitida = ['Pagada', 'Pendiente'];
+
+const subtotalDetalle = computed(() => detalleSeleccionado.value?.lineas.reduce((acc, l) => acc + l.subtotal, 0) ?? 0);
+const descuentosDetalle = computed(
+    () => detalleSeleccionado.value?.descuentosCombo.reduce((acc, d) => acc + d.monto, 0) ?? 0
+);
 
 function resumenPagos(venta: Venta): string {
   if (!venta.pagos.length) return '—';
@@ -189,7 +194,21 @@ onMounted(buscar);
           <p v-else class="text-medium-emphasis">Sin pagos registrados (venta pendiente).</p>
 
           <v-divider class="my-3" />
-          <div class="d-flex justify-space-between text-h6">
+          <div class="d-flex justify-space-between">
+            <span>Subtotal</span>
+            <span>S/ {{ subtotalDetalle.toFixed(2) }}</span>
+          </div>
+          <div v-if="detalleSeleccionado.descuentosCombo.length" class="mt-1">
+            <div
+                v-for="descuento in detalleSeleccionado.descuentosCombo"
+                :key="descuento.comboId"
+                class="d-flex justify-space-between text-success"
+            >
+              <span>Combo: {{ descuento.nombreCombo }}</span>
+              <span>- S/ {{ descuento.monto.toFixed(2) }}</span>
+            </div>
+          </div>
+          <div class="d-flex justify-space-between text-h6 mt-1">
             <span>Total</span>
             <span>S/ {{ detalleSeleccionado.total.toFixed(2) }}</span>
           </div>

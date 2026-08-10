@@ -1,8 +1,17 @@
-import type { Venta, LineaVenta, PagoVenta, EstadoVenta, HabitacionPendiente, TrabajadorConDeuda } from '@/ventas/domain/model/venta.model';
+import type {
+    Venta,
+    LineaVenta,
+    PagoVenta,
+    DescuentoCombo,
+    EstadoVenta,
+    HabitacionPendiente,
+    TrabajadorConDeuda,
+} from '@/ventas/domain/model/venta.model';
 import type {
     VentaResource,
     LineaVentaResource,
     PagoVentaResource,
+    DescuentoComboResource,
     HabitacionPendienteResource,
     TrabajadorConDeudaResource,
 } from './venta-api';
@@ -29,6 +38,14 @@ export class VentaAssembler {
         };
     }
 
+    static toDescuentoCombo(resource: DescuentoComboResource): DescuentoCombo {
+        return {
+            comboId: resource.comboId,
+            nombreCombo: resource.nombreCombo,
+            monto: resource.monto,
+        };
+    }
+
     static toEntity(resource: VentaResource): Venta {
         return {
             id: resource.id,
@@ -41,6 +58,7 @@ export class VentaAssembler {
             vueltoEfectivo: resource.vueltoEfectivo ?? null,
             lineas: (resource.lineas ?? []).map(VentaAssembler.toLinea),
             pagos: (resource.pagos ?? []).map(VentaAssembler.toPago),
+            descuentosCombo: (resource.descuentosCombo ?? []).map(VentaAssembler.toDescuentoCombo),
             total: resource.total,
             fechaHoraInicio: resource.fechaHoraInicio,
             fechaHoraFinalizacion: resource.fechaHoraFinalizacion,

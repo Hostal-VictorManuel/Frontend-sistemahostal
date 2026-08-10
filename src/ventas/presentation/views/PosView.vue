@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import useVentaActivaStore from '@/ventas/application/venta-activa.store';
 import useTurnosStore from '@/turnos/application/turnos.store';
 import useProductosStore from '@/catalogo/application/productos.store';
 import useTrabajadoresStore from '@/trabajadores/application/trabajadores.store';
 import { debounce } from '@/shared/utils/debounce';
 import FinalizarVentaDialog from '@/ventas/presentation/views/FinalizarVentaDialog.vue';
+import ComboSugeridoModal from '@/ventas/presentation/views/ComboSugeridoModal.vue';
 import type { Venta } from '@/ventas/domain/model/venta.model';
 
 const ventaActivaStore = useVentaActivaStore();
@@ -23,6 +24,8 @@ const observacionesLocal = ref('');
 const dialogFinalizarAbierto = ref(false);
 const dialogCancelarAbierto = ref(false);
 const ventaEnDialogoFinalizar = ref<Venta | null>(null);
+
+const subtotalVenta = computed(() => ventaActivaStore.venta?.lineas.reduce((acc, l) => acc + l.subtotal, 0) ?? 0);
 
 function buscarProductos() {
   productosStore.listar({ texto: busqueda.value || undefined, estado: 'Activo' });
@@ -58,9 +61,6 @@ async function enfocarBusqueda() {
 }
 
 async function onBusquedaEnter() {
-  // El lector de código de barras manda Enter automático apenas termina de escanear —
-  // no esperamos el debounce (300ms) porque el Enter suele llegar antes de que dispare.
-  // Buscamos de inmediato con el texto tal cual está en el campo en este momento.
   if (!busqueda.value) return;
 
   await productosStore.listar({ texto: busqueda.value, estado: 'Activo' });
@@ -71,8 +71,6 @@ async function onBusquedaEnter() {
     busqueda.value = '';
     await enfocarBusqueda();
   }
-  // Si no hay ninguna coincidencia, o hay más de una, el resultado queda visible
-  // en la lista de abajo para que el recepcionista elija manualmente.
 }
 
 async function cambiarCantidad(lineaId: number, nuevaCantidad: number) {
@@ -82,6 +80,10 @@ async function cambiarCantidad(lineaId: number, nuevaCantidad: number) {
 
 async function quitarLinea(lineaId: number) {
   await ventaActivaStore.eliminarLinea(lineaId);
+}
+
+async function quitarCombo(comboId: number) {
+  await ventaActivaStore.quitarCombo(comboId);
 }
 
 async function guardarObservaciones() {
@@ -265,7 +267,22 @@ onMounted(() => {
             />
 
             <v-divider class="my-4" />
-            <div class="d-flex justify-space-between text-h6">
+            <div class="d-flex justify-space-between">
+              <span>Subtotal</span>
+              <span>S/ {{ subtotalVenta.toFixed(2) }}</span>
+            </div>
+            <div
+                v-for="descuento in ventaActivaStore.venta.descuentosCombo"
+                :key="descuento.comboId"
+                class="d-flex justify-space-between text-success mt-1"
+            >
+              <span class="d-flex align-center">
+                Combo: {{ descuento.nombreCombo }}
+                <v-btn icon="mdi-close" variant="text" size="x-small" class="ml-1" @click="quitarCombo(descuento.comboId)" />
+              </span>
+              <span>- S/ {{ descuento.monto.toFixed(2) }}</span>
+            </div>
+            <div class="d-flex justify-space-between text-h6 mt-2">
               <span>Total</span>
               <span>S/ {{ ventaActivaStore.venta.total.toFixed(2) }}</span>
             </div>
@@ -300,5 +317,7 @@ onMounted(() => {
         @update:model-value="onDialogFinalizarCerrado"
         @finalizada="onVentaFinalizada"
     />
+
+    <ComboSugeridoModal />
   </v-container>
 </template>

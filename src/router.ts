@@ -10,6 +10,7 @@ import reportesRoutes from '@/reportes/presentation/reportes-routes';
 import auditoriaRoutes from '@/auditoria/presentation/auditoria-routes';
 import notificacionesRoutes from '@/notificaciones/presentation/notificaciones-routes';
 import trabajadoresRoutes from '@/trabajadores/presentation/trabajadores-routes';
+import combosRoutes from '@/combos/presentation/combos-routes';
 
 const LoginView = () => import('@/identidad/presentation/views/LoginView.vue');
 const AppLayout = () => import('@/shared/presentation/components/app-layout.vue');
@@ -41,6 +42,7 @@ const routes: RouteRecordRaw[] = [
             ...auditoriaRoutes,
             ...notificacionesRoutes,
             ...trabajadoresRoutes,
+            ...combosRoutes,
         ],
     },
 ];

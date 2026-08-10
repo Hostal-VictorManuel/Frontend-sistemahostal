@@ -17,6 +17,12 @@ export interface PagoVenta {
     referenciaPago: string | null;
 }
 
+export interface DescuentoCombo {
+    comboId: number;
+    nombreCombo: string;
+    monto: number;
+}
+
 export interface Venta {
     id: number;
     numeroVenta: string;
@@ -28,6 +34,7 @@ export interface Venta {
     vueltoEfectivo: number | null;
     lineas: LineaVenta[];
     pagos: PagoVenta[];
+    descuentosCombo: DescuentoCombo[];
     total: number;
     fechaHoraInicio: string;
     fechaHoraFinalizacion: string | null;

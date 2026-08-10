@@ -25,6 +25,9 @@ const cargarAHabitacion = ref(false);
 const cargarATrabajador = ref(false);
 const ventaFinalizadaInfo = ref<{ numeroVenta: string; vuelto: number | null } | null>(null);
 
+const subtotal = computed(() => props.venta.lineas.reduce((acc, l) => acc + l.subtotal, 0));
+const totalDescuentos = computed(() => props.venta.descuentosCombo.reduce((acc, d) => acc + d.monto, 0));
+
 const totalPagado = computed(() => filasPago.value.reduce((acc, fila) => acc + (fila.monto || 0), 0));
 const diferencia = computed(() => props.venta.total - totalPagado.value);
 const cargandoAlgo = computed(() => cargarAHabitacion.value || cargarATrabajador.value);
@@ -51,7 +54,6 @@ watch(
     { immediate: true }
 );
 
-// mutuamente excluyentes entre sí
 watch(cargarAHabitacion, (valor) => {
   if (valor) cargarATrabajador.value = false;
 });
@@ -107,7 +109,15 @@ function cerrar() {
       </v-card-text>
 
       <v-card-text v-else>
-        <p class="text-h6 mb-4">Total a pagar: S/ {{ venta.total.toFixed(2) }}</p>
+        <div class="d-flex justify-space-between">
+          <span>Subtotal</span>
+          <span>S/ {{ subtotal.toFixed(2) }}</span>
+        </div>
+        <div v-if="totalDescuentos > 0" class="d-flex justify-space-between text-success">
+          <span>Descuento por combo</span>
+          <span>- S/ {{ totalDescuentos.toFixed(2) }}</span>
+        </div>
+        <p class="text-h6 mt-1 mb-4">Total a pagar: S/ {{ venta.total.toFixed(2) }}</p>
 
         <template v-if="venta.numeroHabitacion || venta.trabajadorId">
           <v-checkbox

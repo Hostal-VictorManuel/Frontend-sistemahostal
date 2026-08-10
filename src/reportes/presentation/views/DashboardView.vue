@@ -4,10 +4,12 @@ import VueApexCharts from 'vue3-apexcharts';
 import useAuthStore from '@/identidad/application/auth.store';
 import useDashboardStore from '@/reportes/application/dashboard.store';
 import useVentasStore from '@/ventas/application/ventas.store';
+import useCombosStore from '@/combos/application/combos.store';
 
 const authStore = useAuthStore();
 const dashboardStore = useDashboardStore();
 const ventasStore = useVentasStore();
+const combosStore = useCombosStore();
 
 const esAdministrador = computed(() => authStore.usuario?.rol === 'Administrador');
 
@@ -33,6 +35,10 @@ const totalPendienteHabitaciones = computed(() =>
     ventasStore.habitacionesPendientes.reduce((acc, h) => acc + h.totalPendiente, 0)
 );
 
+function formatearFechaFin(fechaIso: string | null) {
+  return fechaIso ? new Date(fechaIso).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit' }) : null;
+}
+
 onMounted(() => {
   if (esAdministrador.value) {
     dashboardStore.cargarAdministrador();
@@ -40,6 +46,7 @@ onMounted(() => {
     dashboardStore.cargarRecepcionista();
   }
   ventasStore.listarHabitacionesPendientes();
+  combosStore.listarActivos();
 });
 </script>
 
@@ -50,6 +57,37 @@ onMounted(() => {
     <v-alert v-if="dashboardStore.error" type="error" variant="tonal" density="compact" class="mb-4">
       {{ dashboardStore.error }}
     </v-alert>
+
+    <v-row v-if="combosStore.combosActivos.length" class="mb-2">
+      <v-col cols="12">
+        <v-card>
+          <v-card-title>Promociones activas</v-card-title>
+          <v-card-text>
+            <v-row>
+              <v-col v-for="combo in combosStore.combosActivos" :key="combo.id" cols="12" sm="6" md="4">
+                <v-card variant="outlined">
+                  <v-card-title class="d-flex justify-space-between align-center text-body-1">
+                    {{ combo.nombre }}
+                    <v-chip :color="combo.categoria === 'ComboDeLaSemana' ? 'purple' : 'blue-grey'" size="x-small">
+                      {{ combo.categoria === 'ComboDeLaSemana' ? 'De la semana' : 'Permanente' }}
+                    </v-chip>
+                  </v-card-title>
+                  <v-card-text>
+                    <p class="text-h6 mb-1">S/ {{ combo.precioCombo.toFixed(2) }}</p>
+                    <p class="text-caption text-medium-emphasis">
+                      {{ combo.items.map((i) => `${i.cantidadRequerida} × ${i.nombreProducto}`).join(' + ') }}
+                    </p>
+                    <p v-if="combo.fechaFinVigencia" class="text-caption text-warning mt-1">
+                      Vigente hasta {{ formatearFechaFin(combo.fechaFinVigencia) }}
+                    </p>
+                  </v-card-text>
+                </v-card>
+              </v-col>
+            </v-row>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
 
     <template v-if="!esAdministrador && dashboardStore.dashboardRecepcionista">
       <v-row>
